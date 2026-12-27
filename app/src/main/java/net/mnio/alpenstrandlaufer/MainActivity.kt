@@ -4,37 +4,41 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.format.DateUtils
 import android.util.Log
 import android.view.View
+import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.GridLayoutManager
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.floatingactionbutton.FloatingActionButton
-import kotlinx.coroutines.Dispatchers
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import net.mnio.alpenstrandlaufer.data.AirplaneSession
 import net.mnio.alpenstrandlaufer.data.AppDatabase
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var swipeRefreshLayout: SwipeRefreshLayout
-    private lateinit var recyclerView: RecyclerView
+    private val sessionDao by lazy { AppDatabase.getDatabase(this).sessionDao() }
+    private val adapter by lazy { AirplaneSessionAdapter(emptyList(), onDelete) }
     private val airplaneButtonClickListener: (View) -> Unit = {
         // Apps cannot toggle airplane mode themselves, only the system can
         startActivity(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS))
     }
 
-    private val onDoubleTap: (AirplaneSession) -> Unit = { session ->
-        lifecycleScope.launch(Dispatchers.IO) {
-            val dao = AppDatabase.getDatabase(this@MainActivity).sessionDao()
-            dao.delete(session)
-            loadSessions()
+    private val onDelete: (AirplaneSession) -> Unit = { session ->
+        lifecycleScope.launch {
+            sessionDao.delete(session)
+            Snackbar.make(findViewById(R.id.main), R.string.entry_deleted, Snackbar.LENGTH_LONG)
+                .setAnchorView(R.id.fab1)
+                .setAction(R.string.undo) { lifecycleScope.launch { sessionDao.insert(session) } }
+                .show()
         }
     }
 
@@ -42,7 +46,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         initRootView()
         initView()
-        loadSessions()
+        observeData()
         startService()
 
         Log.d("App", "onCreate finished")
@@ -63,32 +67,25 @@ class MainActivity : AppCompatActivity() {
         val fab1: FloatingActionButton = findViewById(R.id.fab1)
         fab1.setOnClickListener(airplaneButtonClickListener)
 
-        recyclerView = findViewById(R.id.recyclerSessions)
-        recyclerView.layoutManager = GridLayoutManager(this, 1)
-        recyclerView.adapter = AirplaneSessionAdapter(emptyList(), onDoubleTap)
-
-        swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout)
-        swipeRefreshLayout.setOnRefreshListener {
-            loadSessions()
-            swipeRefreshLayout.isRefreshing = false
-        }
+        val recyclerView: RecyclerView = findViewById(R.id.recyclerSessions)
+        recyclerView.layoutManager = LinearLayoutManager(this)
+        recyclerView.adapter = adapter
     }
 
-    private fun loadSessions() {
-        lifecycleScope.launch(Dispatchers.IO) {
-            val dao = AppDatabase.getDatabase(this@MainActivity).sessionDao()
-            val sessions = dao.getAll()
-            Log.d("App", "Reloading sessions; recorded sessions count: ${sessions.size}")
-            withContext(Dispatchers.Main) {
-                (recyclerView.adapter as? AirplaneSessionAdapter)?.updateData(sessions)
+    private fun observeData() {
+        val status: TextView = findViewById(R.id.status)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { sessionDao.getAll().collect(adapter::updateData) }
+                launch { AirplaneTracker(this@MainActivity).startTime.collect { status.text = statusText(it) } }
             }
         }
     }
 
-    override fun onResume() {
-        super.onResume()
-        Log.d("App", "onResume")
-        loadSessions()
+    private fun statusText(start: Long?): String {
+        if (start == null) return getString(R.string.status_off)
+        val flags = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL
+        return getString(R.string.status_on, DateUtils.formatDateTime(this, start, flags))
     }
 
     private fun startService() {

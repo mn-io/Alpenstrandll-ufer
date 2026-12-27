@@ -9,6 +9,8 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.card.MaterialCardView
 import net.mnio.alpenstrandlaufer.data.AirplaneSession
@@ -18,7 +20,7 @@ import java.util.Locale
 
 class AirplaneSessionAdapter(
     private var sessions: List<AirplaneSession>,
-    private val onDoubleTap: (AirplaneSession) -> Unit
+    private val onDelete: (AirplaneSession) -> Unit
 ) : RecyclerView.Adapter<AirplaneSessionAdapter.SessionViewHolder>() {
 
     private val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
@@ -35,12 +37,7 @@ class AirplaneSessionAdapter(
         private val gestureDetector =
             GestureDetector(view.context, object : GestureDetector.SimpleOnGestureListener() {
                 override fun onDoubleTap(e: MotionEvent): Boolean {
-                    if (adapterPosition >= sessions.size) {
-                        return false;
-                    }
-                    val session = sessions[adapterPosition]
-                    onDoubleTap(session)
-                    return true
+                    return deleteSession()
                 }
             })
 
@@ -49,6 +46,16 @@ class AirplaneSessionAdapter(
                 gestureDetector.onTouchEvent(event)
                 true
             }
+            // Screen readers cannot perform the double tap gesture
+            ViewCompat.addAccessibilityAction(root, view.context.getString(R.string.delete)) { _, _ ->
+                deleteSession()
+            }
+        }
+
+        private fun deleteSession(): Boolean {
+            val session = sessions.getOrNull(bindingAdapterPosition) ?: return false
+            onDelete(session)
+            return true
         }
     }
 
@@ -65,10 +72,10 @@ class AirplaneSessionAdapter(
         circleView.background = circleDrawable
 
         if (position >= sessions.size) { // virtual, always visible item with demo/help content
-            circleDrawable.setColor(Color.TRANSPARENT)
+            circleView.isVisible = false
             val context = holder.itemView.context
-            holder.title.text = context.getString(R.string.duration_hh_mm_ss)
-            holder.body.text = context.getString(R.string.double_tab_to_delete_an_entry)
+            holder.title.text = context.getString(R.string.help_title)
+            holder.body.text = context.getString(R.string.help_text)
             holder.root.alpha = 0.5f
             holder.root.isClickable = false
             holder.root.isFocusable = false
@@ -76,11 +83,10 @@ class AirplaneSessionAdapter(
         }
 
         val session = sessions[position]
-        circleDrawable.setColor(calculateColorForSession(session))
-        holder.title.text = buildString {
-            append("Duration: ")
-            append(session.getDurationFormatted())
-        }
+        val color = calculateColorForSession(session)
+        circleDrawable.setColor(color)
+        circleView.isVisible = color != Color.TRANSPARENT
+        holder.title.text = session.getDurationFormatted()
         holder.body.text =
             buildString {
                 append("Start:\t\t")

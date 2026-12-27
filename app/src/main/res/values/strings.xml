@@ -2,8 +2,14 @@
     <string name="app_name">Alpenstrandläufer</string>
     <string name="app_name_long">Airplane Mode Tracker</string>
     <string name="app_description">Tracking airplane mode changes</string>
-    <string name="button_airplane_mode_toggle_text">toggle airplane mode</string>
-    <string name="double_tab_to_delete_an_entry">Double tab to delete an entry.</string>
-    <string name="duration_hh_mm_ss">Duration: hh:mm:ss</string>
+    <string name="button_airplane_mode_toggle_text">Open airplane mode settings</string>
+    <string name="help_title">How it works</string>
+    <string name="help_text">Every airplane mode period is listed here.\nGreen: 8 h or more, yellow: 7 h, red: 6 h.\nDouble tap an entry to delete it.</string>
+    <string name="status_on">Airplane mode on since %1$s</string>
+    <string name="status_off">Airplane mode is off</string>
+    <string name="airplane_mode_disabled">Airplane mode disabled after %1$s</string>
+    <string name="entry_deleted">Entry deleted</string>
+    <string name="undo">Undo</string>
+    <string name="delete">Delete</string>
     <string name="airplane_mode_enabled">Airplane mode enabled</string>
 </resources>

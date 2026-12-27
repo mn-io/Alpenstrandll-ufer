@@ -25,7 +25,7 @@ class AirplaneModeReceiver : BroadcastReceiver() {
         } else if (finished != null) {
             Toast.makeText(
                 context,
-                "Disabled. ${finished.getDurationFormatted()}",
+                context.getString(R.string.airplane_mode_disabled, finished.getDurationFormatted()),
                 Toast.LENGTH_LONG
             ).show()
         }

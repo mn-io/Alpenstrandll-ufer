@@ -1,9 +1,13 @@
 package net.mnio.alpenstrandlaufer
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.util.Log
 import androidx.core.content.edit
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
 import net.mnio.alpenstrandlaufer.data.AirplaneSession
 import net.mnio.alpenstrandlaufer.data.AppDatabase
@@ -22,10 +26,18 @@ fun nextTrackingState(isOn: Boolean, start: Long?, now: Long): TrackingState = w
 /** Applies the current airplane mode state, whether reported by broadcast or read at service start. */
 class AirplaneTracker(private val context: Context) {
 
+    private val prefs = context.getSharedPreferences("airplane_prefs", Context.MODE_PRIVATE)
+
+    /** Start time of the running session, null while airplane mode is off. */
+    val startTime: Flow<Long?> = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> trySend(readStart()) }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        trySend(readStart())
+        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
     fun update(isOn: Boolean): TrackingState {
-        val prefs = context.getSharedPreferences("airplane_prefs", Context.MODE_PRIVATE)
-        val start = prefs.getLong(PREF_START_TIME, -1L).takeIf { it > 0 }
-        val state = nextTrackingState(isOn, start, System.currentTimeMillis())
+        val state = nextTrackingState(isOn, readStart(), System.currentTimeMillis())
         Log.d("App", "airplane mode on: $isOn, tracking state: $state")
 
         prefs.edit {
@@ -36,4 +48,6 @@ class AirplaneTracker(private val context: Context) {
         }
         return state
     }
+
+    private fun readStart(): Long? = prefs.getLong(PREF_START_TIME, -1L).takeIf { it > 0 }
 }

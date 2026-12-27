@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface AirplaneSessionDao {
@@ -11,7 +12,7 @@ interface AirplaneSessionDao {
     suspend fun insert(session: AirplaneSession)
 
     @Query("SELECT * FROM airplane_sessions ORDER BY id DESC")
-    suspend fun getAll(): List<AirplaneSession>
+    fun getAll(): Flow<List<AirplaneSession>>
 
     @Delete
     suspend fun delete(session: AirplaneSession)

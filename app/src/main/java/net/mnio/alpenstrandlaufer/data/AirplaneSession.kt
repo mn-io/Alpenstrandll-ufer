@@ -1,6 +1,5 @@
 package net.mnio.alpenstrandlaufer.data
 
-import android.annotation.SuppressLint
 import androidx.room.Entity
 import androidx.room.Ignore
 import androidx.room.PrimaryKey
@@ -27,18 +26,10 @@ data class AirplaneSession(
         durationSeconds = calcSeconds(startTime, endTime)
     )
 
-    @SuppressLint("DefaultLocale")
-    fun getDurationFormatted(): String {
-        return when {
-            durationHours > 0 -> String.format(
-                "%02d:%02d:%02d",
-                durationHours,
-                durationMinutes,
-                durationSeconds
-            )
-
-            else -> String.format("%02d:%02d", durationMinutes, durationSeconds)
-        }
+    fun getDurationFormatted(): String = when {
+        durationHours > 0 -> "$durationHours h $durationMinutes min"
+        durationMinutes > 0 -> "$durationMinutes min $durationSeconds s"
+        else -> "$durationSeconds s"
     }
 
     companion object {
