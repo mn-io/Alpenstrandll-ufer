@@ -6,5 +6,4 @@
     <string name="double_tab_to_delete_an_entry">Double tab to delete an entry.</string>
     <string name="duration_hh_mm_ss">Duration: hh:mm:ss</string>
     <string name="airplane_mode_enabled">Airplane mode enabled</string>
-    <string name="no_permission_to_change_airplane_mode">No permission to change airplane mode</string>
 </resources>

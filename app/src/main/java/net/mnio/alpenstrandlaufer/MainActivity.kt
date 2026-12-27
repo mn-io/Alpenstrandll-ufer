@@ -1,13 +1,11 @@
 package net.mnio.alpenstrandlaufer
 
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
 import android.view.View
-import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -28,34 +26,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var swipeRefreshLayout: SwipeRefreshLayout
     private lateinit var recyclerView: RecyclerView
     private val airplaneButtonClickListener: (View) -> Unit = {
-        val hasPermission = checkCallingOrSelfPermission(
-            android.Manifest.permission.WRITE_SECURE_SETTINGS
-        ) == PackageManager.PERMISSION_GRANTED
-        if (!hasPermission) {
-            Toast.makeText(
-                this,
-                getString(R.string.no_permission_to_change_airplane_mode), Toast.LENGTH_SHORT
-            )
-                .show()
-            startActivity(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS))
-        } else {
-            try {
-                Settings.Global.putInt(
-                    contentResolver,
-                    Settings.Global.AIRPLANE_MODE_ON,
-                    1 // or 0
-                )
-                sendBroadcast(Intent(Intent.ACTION_AIRPLANE_MODE_CHANGED))
-            } catch (se: SecurityException) {
-                Log.e("AirplaneMode", "No permission: ${se.message}")
-                Toast.makeText(
-                    this,
-                    getString(R.string.no_permission_to_change_airplane_mode) + " (error)",
-                    Toast.LENGTH_SHORT
-                ).show()
-                startActivity(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS))
-            }
-        }
+        // Apps cannot toggle airplane mode themselves, only the system can
+        startActivity(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS))
     }
 
     private val onDoubleTap: (AirplaneSession) -> Unit = { session ->
