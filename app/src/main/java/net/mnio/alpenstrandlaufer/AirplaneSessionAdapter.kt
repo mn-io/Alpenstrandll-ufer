@@ -14,16 +14,12 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.card.MaterialCardView
 import net.mnio.alpenstrandlaufer.data.AirplaneSession
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import net.mnio.alpenstrandlaufer.utils.formatRange
 
 class AirplaneSessionAdapter(
     private var sessions: List<AirplaneSession>,
     private val onDelete: (AirplaneSession) -> Unit
 ) : RecyclerView.Adapter<AirplaneSessionAdapter.SessionViewHolder>() {
-
-    private val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
 
     @SuppressLint("ClickableViewAccessibility")
     inner class SessionViewHolder(view: View) : RecyclerView.ViewHolder(view) {
@@ -87,13 +83,7 @@ class AirplaneSessionAdapter(
         circleDrawable.setColor(color)
         circleView.isVisible = color != Color.TRANSPARENT
         holder.title.text = session.getDurationFormatted()
-        holder.body.text =
-            buildString {
-                append("Start:\t\t")
-                append(sdf.format(Date(session.startTime)))
-                append("\nEnd:\t\t\t")
-                append(sdf.format(Date(session.endTime)))
-            }
+        holder.body.text = formatRange(holder.itemView.context, session.startTime, session.endTime)
         holder.root.alpha = 1f
         holder.root.isClickable = true
         holder.root.isFocusable = true

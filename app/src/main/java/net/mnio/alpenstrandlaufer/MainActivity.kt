@@ -4,7 +4,6 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.text.format.DateUtils
 import android.util.Log
 import android.view.View
 import android.widget.TextView
@@ -22,6 +21,7 @@ import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 import net.mnio.alpenstrandlaufer.data.AirplaneSession
 import net.mnio.alpenstrandlaufer.data.AppDatabase
+import net.mnio.alpenstrandlaufer.utils.formatSince
 
 class MainActivity : AppCompatActivity() {
 
@@ -82,11 +82,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun statusText(start: Long?): String {
-        if (start == null) return getString(R.string.status_off)
-        val flags = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL
-        return getString(R.string.status_on, DateUtils.formatDateTime(this, start, flags))
-    }
+    private fun statusText(start: Long?): String =
+        if (start == null) getString(R.string.status_off)
+        else getString(R.string.status_on, formatSince(this, start))
 
     private fun startService() {
         val intent = Intent(this, AirplaneModeService::class.java)
